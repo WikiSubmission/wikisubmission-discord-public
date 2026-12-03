@@ -182,19 +182,15 @@ export class HandleQuranRequest extends DiscordRequest {
       if (!footnoteOnly) {
         const verseId =
           targetLang === "arabic"
-            ? toArabicDigits(result.vk ?? "")
+            ? `(${toArabicDigits(result.vk ?? "")})`
             : `**[${result.vk}]**`;
-        verseContent += `${verseId} ${translation?.tx ?? ""}\n${withArabicBelow ? "" : "\n"}`;
+        verseContent += `${verseId} ${translation?.tx ?? ""}\n\n`;
       }
 
       // [Arabic] (equran / with-arabic)
-      if (
-        (targetLang === "englishAndArabic" || includeArabic) &&
-        targetLang !== "arabic" &&
-        !footnoteOnly
-      ) {
+      if (withArabicBelow) {
         const arabicTr = tr["ar"];
-        verseContent += `${toArabicDigits(result.vk ?? "")} ${arabicTr?.tx ?? ""}\n\n`;
+        verseContent += `(${toArabicDigits(result.vk ?? "")}) ${arabicTr?.tx ?? ""}\n\n`;
       }
 
       // [Transliteration]
