@@ -2,3 +2,7 @@ packages:
   - '.'
 allowBuilds:
   supabase: true
+overrides:
+  ws@8: 8.23.0
+  glob: 14.0.6
+  minimatch@>=10.0.0: 11.0.8
