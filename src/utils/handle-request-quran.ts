@@ -180,9 +180,11 @@ export class HandleQuranRequest extends DiscordRequest {
         targetLang !== "arabic" &&
         !footnoteOnly;
       if (!footnoteOnly) {
-        const isArabicPrimary = targetLang === "arabic";
-        const linePrefix = isArabicPrimary ? "### " : "";
-        verseContent += `${linePrefix}**[${result.vk}]** ${translation?.tx ?? ""}\n${withArabicBelow ? "" : "\n"}`;
+        const verseId =
+          targetLang === "arabic"
+            ? toArabicDigits(result.vk ?? "")
+            : `**[${result.vk}]**`;
+        verseContent += `${verseId} ${translation?.tx ?? ""}\n${withArabicBelow ? "" : "\n"}`;
       }
 
       // [Arabic] (equran / with-arabic)
@@ -192,7 +194,7 @@ export class HandleQuranRequest extends DiscordRequest {
         !footnoteOnly
       ) {
         const arabicTr = tr["ar"];
-        verseContent += `### [${toArabicDigits(result.vk ?? "")}] ${arabicTr?.tx ?? ""}\n\n`;
+        verseContent += `${toArabicDigits(result.vk ?? "")} ${arabicTr?.tx ?? ""}\n\n`;
       }
 
       // [Transliteration]
