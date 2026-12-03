@@ -9,6 +9,9 @@ import type { components } from "../api/types.gen";
 
 type QuranVerse = components["schemas"]["VerseData"];
 
+const toArabicDigits = (text: string): string =>
+  text.replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+
 export class HandleQuranRequest extends DiscordRequest {
   constructor(
     public interaction: any,
@@ -189,7 +192,7 @@ export class HandleQuranRequest extends DiscordRequest {
         !footnoteOnly
       ) {
         const arabicTr = tr["ar"];
-        verseContent += `### **[${result.vk}]** ${arabicTr?.tx ?? ""}\n\n`;
+        verseContent += `### [${toArabicDigits(result.vk ?? "")}] ${arabicTr?.tx ?? ""}\n\n`;
       }
 
       // [Transliteration]
@@ -203,9 +206,7 @@ export class HandleQuranRequest extends DiscordRequest {
         verseContent += `*${translation.f}*\n\n`;
       }
 
-      const trimmed = verseContent.trim();
-      // Zero-width spacer line widens the gap before the next verse
-      return withArabicBelow && trimmed ? `${trimmed}\n\u200b` : trimmed;
+      return verseContent.trim();
     };
 
     if (isSearch) {
