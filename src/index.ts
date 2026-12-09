@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 import http from "http";
+import { Status } from "discord.js";
 import { Bot } from "./bot/client";
 
 (async () => {
@@ -37,11 +38,33 @@ import { Bot } from "./bot/client";
   }
 
   // [Server]
+  // Health check for the host. Returns 503 until the gateway connection is
+  // ready, and again whenever it drops, so the host can restart the bot.
   const server = http.createServer((req, res) => {
-    if (req.url === "/" || (req.url === "/health" && req.method === "GET")) {
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ status: "ok" }));
+    const path = (req.url || "/").split("?")[0];
+
+    if (req.method !== "GET" || (path !== "/" && path !== "/health")) {
+      res.writeHead(404, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ status: "not_found" }));
+      return;
     }
+
+    const client = Bot.client;
+    const ready = client.isReady() && client.ws.status === Status.Ready;
+
+    res.writeHead(ready ? 200 : 503, { "Content-Type": "application/json" });
+    res.end(
+      JSON.stringify({
+        status: ready ? "ok" : "unavailable",
+        discord: {
+          ready,
+          gateway_status: Status[client.ws.status],
+          ping_ms: ready ? client.ws.ping : null,
+          guilds: ready ? client.guilds.cache.size : null,
+        },
+        uptime_s: Math.round(process.uptime()),
+      })
+    );
   });
 
   server.listen(Number(process.env.PORT) || 8080);
