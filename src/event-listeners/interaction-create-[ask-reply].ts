@@ -35,14 +35,21 @@ export default function listener(): WEventListener {
 
           if (cached) {
             for (const { channelId, messageId } of cached.refs) {
-              await interaction.client.rest.delete(Routes.channelMessage(channelId, messageId)).catch(() => {});
+              if (messageId === interaction.message.id) continue;
+              // The bot can only delete through the channel when it has access
+              // to it. In user-install contexts (DMs, servers without the bot)
+              // fall back to the interaction webhook.
+              await interaction.client.rest
+                .delete(Routes.channelMessage(channelId, messageId))
+                .catch(() => interaction.webhook.deleteMessage(messageId))
+                .catch(() => {});
             }
             deleteAskMessages(conversationId);
-          } else {
-            await interaction.client.rest.delete(
-              Routes.channelMessage(interaction.message.channelId, interaction.message.id)
-            );
           }
+
+          // The message holding the button can always be removed through the
+          // interaction itself, regardless of where the bot is installed.
+          await interaction.deleteReply();
         } catch (error) {
           logError(error, "(ask_delete)");
         }

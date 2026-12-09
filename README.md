@@ -6,6 +6,10 @@ Public Discord bot for WikiSubmission.
 
 [Add the bot to your server](https://discord.com/oauth2/authorize?client_id=978658099474890793&permissions=274877962240&integration_type=0&scope=bot)
 
+## Add To Your Account
+
+[Add the bot to your Discord account](https://discord.com/oauth2/authorize?client_id=978658099474890793&integration_type=1&scope=applications.commands) to use its commands in DMs, group DMs, and servers the bot has not joined.
+
 ## Developer Setup
 
 Clone the repository, then install dependencies using `npm run install`. Finally, start the bot with `npm run start`.

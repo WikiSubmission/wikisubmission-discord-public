@@ -18,7 +18,9 @@ export function parseInteraction(interaction: any): string | null {
         : "";
     const guildPart = interaction.guild
       ? `"${interaction.guild.name}" (${interaction.guild.id})`
-      : "N.A.";
+      : interaction.guildId
+        ? `user install (${interaction.guildId})`
+        : "DM";
     const userPart = `@${interaction.user.username} (${interaction.user.id})`;
 
     return `${commandPart}${optionsPart} @ ${guildPart} / ${userPart}`;

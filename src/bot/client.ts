@@ -1,8 +1,10 @@
 import {
+  ApplicationIntegrationType,
   Awaitable,
   Client,
   ClientEvents,
   GatewayIntentBits,
+  InteractionContextType,
   Partials,
   REST,
   Routes,
@@ -24,9 +26,16 @@ export class Bot {
       // [Non-privileged intents]
       GatewayIntentBits.Guilds,
       GatewayIntentBits.GuildMessageReactions,
+      GatewayIntentBits.DirectMessageReactions,
     ],
     // Reactions on messages sent before the current session arrive as partials.
-    partials: [Partials.Message, Partials.Reaction, Partials.User],
+    // DM channels are never cached up front, so they need the Channel partial.
+    partials: [
+      Partials.Message,
+      Partials.Reaction,
+      Partials.User,
+      Partials.Channel,
+    ],
     // [Define presence]
     presence: {
       status: "online",
@@ -132,7 +141,7 @@ export class Bot {
     // [Attempt to register slash commands]
     try {
       await rest.put(Routes.applicationCommands(clientId), {
-        body: slashCommands,
+        body: slashCommands.map((c) => this.toCommandPayload(c)),
       });
       console.log(
         `Commands Synced: ${slashCommands.map((c) => `/${c.name}`).join(", ")}`
@@ -140,6 +149,38 @@ export class Bot {
     } catch (error) {
       logError(error, "registerSlashCommands");
     }
+  }
+
+  /**
+   * Builds the payload Discord receives for a command. Commands default to
+   * being installable on servers and on user accounts, and usable in servers,
+   * the bot's DM, and other DMs or group DMs. Commands that depend on server
+   * roles or are disabled in DMs stay server-only.
+   */
+  toCommandPayload(command: WSlashCommand) {
+    const { execute, access_control, disabled_in_dm, ...data } = command;
+    const serverOnly = Boolean(access_control || disabled_in_dm);
+
+    return {
+      ...data,
+      integration_types:
+        data.integration_types ??
+        (serverOnly
+          ? [ApplicationIntegrationType.GuildInstall]
+          : [
+              ApplicationIntegrationType.GuildInstall,
+              ApplicationIntegrationType.UserInstall,
+            ]),
+      contexts:
+        data.contexts ??
+        (serverOnly
+          ? [InteractionContextType.Guild]
+          : [
+              InteractionContextType.Guild,
+              InteractionContextType.BotDM,
+              InteractionContextType.PrivateChannel,
+            ]),
+    };
   }
 
   async registerEventListeners() {
@@ -200,7 +241,9 @@ export class Bot {
           if (interaction.commandName === slashCommand.name) {
             try {
               // [Early return: DM use disabled]
-              if (slashCommand.disabled_in_dm && !interaction.guild) {
+              // `guild` is null in servers the bot was not added to (user
+              // installs), so check the guild ID instead.
+              if (slashCommand.disabled_in_dm && !interaction.inGuild()) {
                 await interaction.reply({
                   content:
                     "`This command has been disabled in DMs. Please try in a server.`",
