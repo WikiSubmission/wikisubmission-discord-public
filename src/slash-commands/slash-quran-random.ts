@@ -1,6 +1,6 @@
 import { ApplicationCommandOptionType, EmbedBuilder } from "discord.js";
 import { WSlashCommand } from "../types/w-slash-command";
-import { wsApi } from "../utils/ws-api";
+import { wsApi, getTransliteratedChapterTitle } from "../utils/ws-api";
 
 // Verse counts per chapter (index 0 = chapter 1, index 113 = chapter 114)
 const CHAPTER_VERSE_COUNTS = [
@@ -72,6 +72,9 @@ export default function command(): WSlashCommand {
         const langCode = isTurkish ? "tr" : "en";
         const chTitle =
           chapterData.titles?.[langCode] ?? chapterData.titles?.["en"] ?? "";
+        const chTranslit = await getTransliteratedChapterTitle(
+          chapterData.cn ?? 0
+        );
         const titlePrefix = isTurkish ? "Sure" : "Sura";
         const text = verseData.tr?.[langCode]?.tx ?? "";
         const arabicText = verseData.tr?.["ar"]?.tx ?? "";
@@ -82,7 +85,9 @@ export default function command(): WSlashCommand {
         await interaction.reply({
           embeds: [
             new EmbedBuilder()
-              .setTitle(`${titlePrefix} ${chapterData.cn}, ${chTitle}`)
+              .setTitle(
+                `${titlePrefix} ${chapterData.cn}, ${chTitle}${chTranslit ? ` (${chTranslit})` : ""}`
+              )
               .setDescription(
                 `**[${verseData.vk}]** ${text}\n\n${arabicText}`
               )

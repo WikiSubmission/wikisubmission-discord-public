@@ -3,7 +3,11 @@ import { WDiscordCommandResult } from "../types/w-discord-command-result";
 import { DiscordRequest } from "./handle-request";
 import { cachePageData } from "./cache-interaction";
 import { logError } from "./log-error";
-import { wsApi, mapLangCodes } from "./ws-api";
+import {
+  wsApi,
+  mapLangCodes,
+  getTransliteratedChapterTitle,
+} from "./ws-api";
 import { normalizeQuranVerseQuery } from "./normalize-quran-verse-query";
 import type { components } from "../api/types.gen";
 
@@ -158,7 +162,11 @@ export class HandleQuranRequest extends DiscordRequest {
     const chNum = firstChapter.cn ?? 0;
     const chTitle =
       firstChapter.titles?.[primaryLang] ?? firstChapter.titles?.["en"] ?? "";
-    const title = chapters.length === 1 ? `Sura ${chNum}, ${chTitle}` : `Quran`;
+    const chTranslit = await getTransliteratedChapterTitle(chNum);
+    const title =
+      chapters.length === 1
+        ? `Sura ${chNum}, ${chTitle}${chTranslit ? ` (${chTranslit})` : ""}`
+        : `Quran`;
     const footer = "Quran: The Final Testament";
 
     // --- Build verse content strings ---

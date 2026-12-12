@@ -6,6 +6,7 @@ const BASE_URL =
 
 type QuranResponse = components["schemas"]["QuranResponse"];
 type BibleResponse = components["schemas"]["BibleResponse"];
+type ChapterMetadata = components["schemas"]["ChapterMetadata"];
 
 async function get<T>(
   path: string,
@@ -35,6 +36,10 @@ export const wsApi = {
     return get("/quran", params as Record<string, any>);
   },
 
+  async getChapters(lang?: string): Promise<ChapterMetadata> {
+    return get("/chapters", { lang });
+  },
+
   async searchQuran(
     params: NonNullable<operations["search"]["parameters"]["query"]>
   ): Promise<QuranResponse> {
@@ -53,6 +58,38 @@ export const wsApi = {
     return get("/bible/search", params as Record<string, any>);
   },
 };
+
+let transliteratedTitles: Promise<Map<number, string>> | null = null;
+
+/**
+ * Transliterated Arabic chapter name (e.g. 35 -> "Fãter"). The full list is
+ * fetched once and cached; returns an empty string if it can't be loaded.
+ */
+export async function getTransliteratedChapterTitle(
+  chapterNumber: number
+): Promise<string> {
+  if (!transliteratedTitles) {
+    transliteratedTitles = wsApi
+      .getChapters("tl")
+      .then(
+        (chapters) =>
+          new Map(
+            chapters
+              .filter((c) => c.chapter_number && c.title)
+              .map((c) => [c.chapter_number!, c.title!])
+          )
+      );
+    // Allow a retry on the next call if this fetch fails
+    transliteratedTitles.catch(() => {
+      transliteratedTitles = null;
+    });
+  }
+  try {
+    return (await transliteratedTitles).get(chapterNumber) ?? "";
+  } catch {
+    return "";
+  }
+}
 
 /**
  * Map the old SDK targetLanguage() string to ws-backend ISO language code(s).
